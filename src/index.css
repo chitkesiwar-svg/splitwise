@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@layer base {
+  .markdown-body table {
+    @apply w-full border-collapse my-4 text-sm;
+  }
+  .markdown-body th {
+    @apply border-b border-white/10 text-left p-2 text-zinc-400 font-bold uppercase tracking-widest text-[10px];
+  }
+  .markdown-body td {
+    @apply border-b border-white/5 p-2 text-zinc-100;
+  }
+  .markdown-body tr:last-child td {
+    @apply border-b-0;
+  }
+  .markdown-body ul {
+    @apply list-disc list-inside space-y-1 my-2;
+  }
+  .markdown-body strong {
+    @apply text-emerald-400 font-bold;
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "currency": { "type": "string", "enum": ["USD", "EUR", "GBP", "INR", "JPY"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "A single transaction (expense or income)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Owner ID" },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "description": { "type": "string" },
+        "type": { "type": "string", "enum": ["expense", "income"] },
+        "isRecurring": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "amount", "category", "date", "type"]
+    },
+    "Budget": {
+      "title": "Budget",
+      "description": "Budget limit for a specific category",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "category": { "type": "string" },
+        "limit": { "type": "number" },
+        "period": { "type": "string", "enum": ["monthly"] }
+      },
+      "required": ["uid", "category", "limit"]
+    },
+    "BankAccount": {
+      "title": "Bank Account",
+      "description": "User's bank account details and balance",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "bankName": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "balance": { "type": "number" },
+        "lastUpdated": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "bankName", "accountNumber", "balance"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single message in the AI assistant chat history",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "ai"] },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data"
+    },
+    "/expenses/{expenseId}": {
+      "schema": "Expense",
+      "description": "Transaction records"
+    },
+    "/budgets/{budgetId}": {
+      "schema": "Budget",
+      "description": "Budget constraints"
+    },
+    "/bank_accounts/{accountId}": {
+      "schema": "BankAccount",
+      "description": "Bank account records"
+    },
+    "/chat_history/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "AI Assistant chat history"
+    }
+  }
+}

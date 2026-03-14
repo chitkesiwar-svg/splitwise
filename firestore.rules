@@ -1,0 +1,163 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required, email format)
+    //   - displayName: string (optional)
+    //   - currency: string (optional, enum)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: expenses
+    // Document ID: {expenseId}
+    // Fields:
+    //   - uid: string (required, owner ID)
+    //   - amount: number (required, positive)
+    //   - category: string (required)
+    //   - date: timestamp (required)
+    //   - description: string (optional)
+    //   - type: string (required, 'expense' or 'income')
+    //   - isRecurring: bool (optional)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: budgets
+    // Document ID: {budgetId}
+    // Fields:
+    //   - uid: string (required, owner ID)
+    //   - category: string (required)
+    //   - limit: number (required, positive)
+    //   - period: string (required, 'monthly')
+    //
+    // Collection: bank_accounts
+    // Document ID: {accountId}
+    // Fields:
+    //   - uid: string (required, owner ID)
+    //   - bankName: string (required)
+    //   - accountNumber: string (required)
+    //   - balance: number (required)
+    //   - lastUpdated: timestamp (required)
+    //
+    // Collection: chat_history
+    // Document ID: {messageId}
+    // Fields:
+    //   - uid: string (required, owner ID)
+    //   - role: string (required, 'user' or 'ai')
+    //   - text: string (required)
+    //   - createdAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "chitkesiwar@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['uid', 'amount', 'category', 'date', 'type', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             data.amount is number && data.amount > 0 &&
+             data.category is string && data.category.size() < 50 &&
+             data.date is timestamp &&
+             data.type in ['expense', 'income'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidBudget(data) {
+      return data.keys().hasAll(['uid', 'category', 'limit', 'period']) &&
+             data.uid == request.auth.uid &&
+             data.category is string &&
+             data.limit is number && data.limit > 0 &&
+             data.period == 'monthly';
+    }
+
+    function isValidBankAccount(data) {
+      return data.keys().hasAll(['uid', 'bankName', 'accountNumber', 'balance', 'lastUpdated']) &&
+             data.uid == request.auth.uid &&
+             data.bankName is string && data.bankName.size() > 0 &&
+             data.accountNumber is string && data.accountNumber.size() > 0 &&
+             data.balance is number &&
+             data.lastUpdated is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['uid', 'role', 'text', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             data.role in ['user', 'ai'] &&
+             data.text is string && data.text.size() > 0 && data.text.size() < 10000 &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && 
+                    request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+    }
+
+    match /expenses/{expenseId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidExpense(request.resource.data);
+      allow update: if isDocOwner() && isValidExpense(request.resource.data) &&
+                    request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /budgets/{budgetId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidBudget(request.resource.data);
+      allow update: if isDocOwner() && isValidBudget(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /bank_accounts/{accountId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidBankAccount(request.resource.data);
+      allow update: if isDocOwner() && isValidBankAccount(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /chat_history/{messageId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidChatMessage(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+  }
+}
